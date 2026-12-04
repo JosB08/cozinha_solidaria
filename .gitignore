@@ -1,19 +1,30 @@
-﻿# Dependências e builds
+﻿# Dependências
 node_modules/
-dist/
-build/
-.next/
-__pycache__/
-*.pyc
-venv/
-.venv/
 
 # Variáveis de ambiente e segredos
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example
 
-# Sistema operacional e editores
+# Logs e debug
+logs/
+*.log
+npm-debug.log*
+
+# Cache, builds e testes
+dist/
+build/
+.npm
+.eslintcache
+coverage/
+
+# Sistema operacional e editor (Linux / VS Code)
+*~
+.fuse_hidden*
+.Trash-*
 .DS_Store
 Thumbs.db
 .vscode/*
