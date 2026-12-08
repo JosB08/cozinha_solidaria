@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d6b3a" />
+  <meta name="description" content="Doe alimentos e ajude as cozinhas solidárias da sua cidade a combater a fome." />
+  <title>Cozinha Solidária — Juntos, combatemos a fome</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="cabecalho">
+    <div class="container">
+      <a href="index.html" class="logo" aria-label="Cozinha Solidária — página inicial">
+        <svg viewBox="0 0 52 44" aria-hidden="true">
+          <path fill="#1d6b3a" d="M26 21c-1-1-11-7-11-14 0-3.5 2.6-6 5.8-6 2.2 0 4 1.2 5.2 3 1.2-1.8 3-3 5.2-3C34.4 1 37 3.5 37 7c0 7-10 13-11 14Z" />
+          <path fill="#1d6b3a" d="M2 22h48c0 11.6-10.7 21-24 21S2 33.6 2 22Z" />
+          <path fill="none" stroke="#e3f1df" stroke-width="3" stroke-linecap="round" d="M17 30c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5" />
+        </svg>
+        <span class="logo-texto">Cozinha<br />Solidária</span>
+      </a>
+      <nav class="cabecalho-acoes" aria-label="Ações principais">
+        <a href="login.html" class="link-gestor">Área do gestor</a>
+        <button type="button" class="btn btn-primario" id="btn-cadastrar-cozinha">
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          Cadastrar Cozinha
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="titulo-hero">
+    <div class="container">
+      <h1 id="titulo-hero">Juntos, combatemos a fome em nossa cidade</h1>
+      <p>Doe alimentos e ajude as cozinhas solidárias a transformar vidas.</p>
+      <a href="#doar" class="btn btn-primario btn-grande" id="btn-quero-doar">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
+        Quero Doar
+        <svg class="icone seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a>
+    </div>
+  </section>
+
+  <section class="necessidades" aria-labelledby="titulo-necessidades">
+    <div class="container">
+      <div class="necessidades-cartao">
+        <div class="necessidades-topo">
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
+          <div>
+            <h2 id="titulo-necessidades">Necessidades Urgentes</h2>
+            <p>Estes insumos estão com estoque baixo nas cozinhas. Toque em um item para doar.</p>
+          </div>
+        </div>
+        <div id="necessidades-conteudo" aria-live="polite">
+          <p class="mensagem-suave">Carregando necessidades…</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="conteudo" id="conteudo">
+    <div class="container">
+      <div class="busca">
+        <label for="campo-busca" class="sr-only">Buscar cozinhas por bairro ou cidade</label>
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+        <input type="search" id="campo-busca" placeholder="Buscar por bairro ou cidade..." autocomplete="off" />
+      </div>
+
+      <div class="grade">
+        <section aria-labelledby="titulo-cozinhas">
+          <h2 class="titulo-secao" id="titulo-cozinhas">Nossas Cozinhas Solidárias</h2>
+          <div id="cozinhas-conteudo" aria-live="polite"></div>
+        </section>
+
+        <aside class="cartao-form" id="doar" aria-labelledby="titulo-doar" tabindex="-1">
+          <div class="cartao-form-topo">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
+            <h2 id="titulo-doar">Quero Doar</h2>
+          </div>
+
+          <form class="form" id="form-doacao" novalidate>
+            <p class="form-intro">Preencha as informações abaixo para registrar sua intenção de doação.</p>
+
+            <div class="campo">
+              <label for="doador-nome">Seu nome <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <div class="entrada">
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                <input type="text" id="doador-nome" name="doador_nome" placeholder="Digite seu nome" autocomplete="name" required aria-describedby="doador-nome-erro" />
+              </div>
+              <p class="erro-campo" id="doador-nome-erro"></p>
+            </div>
+
+            <div class="campo">
+              <label for="doador-telefone">Seu telefone <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <div class="entrada">
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.18 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z" /></svg>
+                <input type="tel" id="doador-telefone" name="doador_telefone" placeholder="(XX) 9 9999-9999" autocomplete="tel" inputmode="tel" required aria-describedby="doador-telefone-erro" />
+              </div>
+              <p class="erro-campo" id="doador-telefone-erro"></p>
+            </div>
+
+            <div class="campo">
+              <label for="doacao-cozinha">Cozinha que receberá <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <div class="entrada">
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3Z" /><path d="M9 21v-6h6v6" /></svg>
+                <select id="doacao-cozinha" name="cozinha_id" required aria-describedby="doacao-cozinha-erro">
+                  <option value="">Carregando cozinhas…</option>
+                </select>
+              </div>
+              <p class="erro-campo" id="doacao-cozinha-erro"></p>
+            </div>
+
+            <div class="campo">
+              <label for="doacao-insumo">Item <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <div class="entrada">
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5Z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>
+                <select id="doacao-insumo" name="insumo_id" required aria-describedby="doacao-insumo-erro">
+                  <option value="">Carregando itens…</option>
+                </select>
+              </div>
+              <p class="erro-campo" id="doacao-insumo-erro"></p>
+            </div>
+
+            <div class="campo">
+              <label for="doacao-quantidade">Quantidade <span class="obrigatorio" aria-hidden="true">*</span> <span id="doacao-unidade" class="dica"></span></label>
+              <div class="entrada">
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" /></svg>
+                <input type="number" id="doacao-quantidade" name="quantidade" placeholder="Ex: 10" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="doacao-quantidade-erro" />
+              </div>
+              <p class="erro-campo" id="doacao-quantidade-erro"></p>
+            </div>
+
+            <p class="alerta-form" id="doacao-alerta" role="alert"></p>
+
+            <button type="submit" class="btn btn-primario btn-bloco" id="btn-registrar-doacao">
+              <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
+              Registrar Doação
+            </button>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <div class="container">Cozinhas Solidárias</div>
+  </footer>
+
+  <dialog class="modal" id="modal-cadastro" aria-labelledby="modal-cadastro-titulo">
+    <div class="modal-conteudo">
+      <h2 id="modal-cadastro-titulo">Cadastrar Cozinha</h2>
+      <p>O cadastro de novas cozinhas ainda não está disponível pelo site.</p>
+      <p>Se a sua cozinha já está cadastrada, acesse a área do gestor para acompanhar doações e estoque.</p>
+      <div class="modal-acoes">
+        <button type="button" class="btn btn-fantasma" data-fechar>Fechar</button>
+        <a href="login.html" class="btn btn-primario">Área do gestor</a>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="js/api.js"></script>
+  <script src="js/vitrine.js"></script>
+</body>
+</html>
