@@ -49,40 +49,70 @@ router.get('/minhas-doacoes', verificarLogin, async (req, res) => {
   }
 });
 
-// 3. Confirmar recebimento da doação e criar lote no estoque (Transação segura)
+// 3. Confirmar recebimento da doação (aceita 1 ou vários lotes com validades diferentes)
 router.patch('/doacoes/:id/receber', verificarLogin, async (req, res) => {
   const client = await pool.connect();
   try {
     const { id } = req.params;
-    const { data_validade } = req.body;
-
-    if (!data_validade) {
-      return res.status(400).json({ erro: 'Informe a data de validade do alimento recebido.' });
-    }
+    const { data_validade, lotes } = req.body;
 
     await client.query('BEGIN');
 
-    const updateRes = await client.query(
-      `UPDATE doacoes SET status = 'RECEBIDA' 
-       WHERE id = $1 AND cozinha_id = $2 AND status = 'PENDENTE' 
-       RETURNING *`,
+    // Busca a doação pendente da cozinha logada
+    const doacaoRes = await client.query(
+      `SELECT * FROM doacoes 
+       WHERE id = $1 AND cozinha_id = $2 AND status = 'PENDENTE'`,
       [id, req.cozinhaIdLogada]
     );
 
-    if (updateRes.rowCount === 0) {
+    if (doacaoRes.rowCount === 0) {
       throw new Error('Doação não encontrada ou já processada.');
     }
 
-    const doacao = updateRes.rows[0];
+    const doacao = doacaoRes.rows[0];
+    const totalDoado = Number(doacao.quantidade);
 
+    // Monta a lista de lotes (se vier array 'lotes', usa ele; senão, usa a data única)
+    let listaLotes = [];
+    if (Array.isArray(lotes) && lotes.length > 0) {
+      listaLotes = lotes;
+    } else if (data_validade) {
+      listaLotes = [{ quantidade: totalDoado, data_validade }];
+    } else {
+      throw new Error('Informe ao menos uma data de validade.');
+    }
+
+    // Valida se todos os lotes têm quantidade > 0 e data, e se a soma bate com a doação
+    let somaLotes = 0;
+    for (const item of listaLotes) {
+      const qtd = Number(item.quantidade);
+      if (!item.data_validade || qtd <= 0) {
+        throw new Error('Todos os lotes precisam de quantidade positiva e data de validade.');
+      }
+      somaLotes += qtd;
+    }
+
+    if (Math.abs(somaLotes - totalDoado) > 0.01) {
+      throw new Error(`A soma dos lotes (${somaLotes}) deve ser igual ao total doado (${totalDoado}).`);
+    }
+
+    // Atualiza o status da doação para RECEBIDA
     await client.query(
-      `INSERT INTO estoque_lotes (cozinha_id, insumo_id, quantidade, data_validade)
-       VALUES ($1, $2, $3, $4)`,
-      [doacao.cozinha_id, doacao.insumo_id, doacao.quantidade, data_validade]
+      `UPDATE doacoes SET status = 'RECEBIDA' WHERE id = $1`,
+      [id]
     );
 
+    // Insere cada lote com sua respectiva validade no estoque
+    for (const item of listaLotes) {
+      await client.query(
+        `INSERT INTO estoque_lotes (cozinha_id, insumo_id, quantidade, data_validade)
+         VALUES ($1, $2, $3, $4)`,
+        [doacao.cozinha_id, doacao.insumo_id, Number(item.quantidade), item.data_validade]
+      );
+    }
+
     await client.query('COMMIT');
-    res.json({ mensagem: 'Doação recebida e adicionada ao estoque!' });
+    res.json({ mensagem: `Doação recebida e dividida em ${listaLotes.length} lote(s) no estoque!` });
   } catch (err) {
     await client.query('ROLLBACK');
     res.status(400).json({ erro: err.message });

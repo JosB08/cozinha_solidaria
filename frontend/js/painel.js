@@ -1,12 +1,4 @@
-/* =========================================================
-   painel.js — painel do gestor (painel.html)
-   Rotas privadas (Authorization: Bearer <token>):
-     GET   /minhas-doacoes
-     PATCH /doacoes/:id/receber   { data_validade }
-     PATCH /doacoes/:id/cancelar
-     GET   /meu-estoque
-     POST  /estoque/baixa         { lote_id, quantidade_usada }
-   ========================================================= */
+// Painel do Gestor
 
 if (!getToken()) {
   window.location.replace('login.html');
@@ -14,10 +6,9 @@ if (!getToken()) {
 
 const cozinhaLogada = getCozinhaLogada();
 
-const p = {
+const el = {
   topoCozinha: document.getElementById('topo-cozinha'),
   titulo: document.getElementById('painel-titulo'),
-  subtitulo: document.getElementById('painel-subtitulo'),
   doacoes: document.getElementById('doacoes-conteudo'),
   estoque: document.getElementById('estoque-conteudo'),
   contadorDoacoes: document.getElementById('contador-doacoes'),
@@ -44,68 +35,62 @@ const p = {
   btnBaixa: document.getElementById('btn-confirmar-baixa'),
 };
 
-let doacoesCache = [];
-let estoqueCache = [];
-let doacaoSelecionada = null;
-let loteSelecionado = null;
-
-/* ---------- Cabeçalho ---------- */
+let listaDoacoes = [];
+let listaEstoque = [];
+let doacaoAtual = null;
+let loteAtual = null;
 
 if (cozinhaLogada) {
-  p.titulo.textContent = cozinhaLogada.nome || 'Painel do Gestor';
-  p.topoCozinha.textContent = cozinhaLogada.bairro ? `Bairro ${cozinhaLogada.bairro}` : '';
+  if (el.titulo) el.titulo.textContent = cozinhaLogada.nome || 'Painel do Gestor';
+  if (el.topoCozinha) el.topoCozinha.textContent = cozinhaLogada.bairro ? `Bairro ${cozinhaLogada.bairro}` : '';
 }
 
-document.getElementById('btn-sair').addEventListener('click', () => {
-  limparSessao();
-  window.location.href = 'login.html';
-});
-
-/* ---------- Abas ---------- */
+const btnSair = document.getElementById('btn-sair');
+if (btnSair) {
+  btnSair.addEventListener('click', () => {
+    limparSessao();
+    window.location.href = 'login.html';
+  });
+}
 
 const abas = Array.from(document.querySelectorAll('[role="tab"]'));
 
-function ativarAba(aba, focar = false) {
-  abas.forEach((item) => {
-    const ativa = item === aba;
-    item.setAttribute('aria-selected', String(ativa));
-    item.tabIndex = ativa ? 0 : -1;
-    document.getElementById(item.getAttribute('aria-controls')).hidden = !ativa;
+function ativarAba(abaSelecionada) {
+  abas.forEach((aba) => {
+    const ativa = aba === abaSelecionada;
+    aba.setAttribute('aria-selected', String(ativa));
+    aba.tabIndex = ativa ? 0 : -1;
+    const painelId = aba.getAttribute('aria-controls');
+    const painel = document.getElementById(painelId);
+    if (painel) painel.hidden = !ativa;
   });
-  if (focar) aba.focus();
 }
 
-abas.forEach((aba, indice) => {
+abas.forEach((aba) => {
   aba.addEventListener('click', () => ativarAba(aba));
-  aba.addEventListener('keydown', (evento) => {
-    if (evento.key !== 'ArrowRight' && evento.key !== 'ArrowLeft') return;
-    evento.preventDefault();
-    const passo = evento.key === 'ArrowRight' ? 1 : -1;
-    ativarAba(abas[(indice + passo + abas.length) % abas.length], true);
-  });
 });
 
-/* ---------- Doações ---------- */
-
-function cartaoDoacao(d, indice) {
-  const link = linkWhatsApp(d.doador_telefone, `Olá, ${d.doador_nome}! Aqui é da ${cozinhaLogada?.nome || 'cozinha solidária'}, sobre a sua doação de ${d.insumo_nome}.`);
-  const telefone = escapeHtml(formatarTelefone(d.doador_telefone));
-  const status = String(d.status || '').toUpperCase();
+function montarCardDoacao(d) {
+  const linkWpp = linkWhatsApp(
+    d.doador_telefone,
+    `Olá, ${d.doador_nome}! Aqui é da ${cozinhaLogada?.nome || 'cozinha solidária'}, sobre sua doação de ${d.insumo_nome}.`
+  );
+  const telFormatado = escapeHtml(formatarTelefone(d.doador_telefone));
 
   return `
-    <li class="cartao-doacao" style="animation-delay:${Math.min(indice, 8) * 50}ms">
+    <li class="cartao-doacao">
       <div class="cartao-doacao-topo">
         <div>
           <h3>${escapeHtml(d.insumo_nome)}</h3>
-          <p class="quantidade-destaque">${formatarQuantidade(d.quantidade)}<small>${escapeHtml(d.unidade || '')}</small></p>
+          <p class="quantidade-destaque">${formatarQuantidade(d.quantidade)} <small>${escapeHtml(d.unidade || '')}</small></p>
         </div>
-        <span class="selo ${status === 'PENDENTE' ? 'selo-pendente' : 'selo-ok'}">${escapeHtml(d.status)}</span>
+        <span class="selo selo-pendente">PENDENTE</span>
       </div>
       <dl class="dados-doacao">
         <dt>Doador</dt>
         <dd>${escapeHtml(d.doador_nome)}</dd>
         <dt>Telefone</dt>
-        <dd>${link ? `<a href="${link}" target="_blank" rel="noopener noreferrer">${telefone}</a>` : telefone}</dd>
+        <dd>${linkWpp ? `<a href="${linkWpp}" target="_blank" rel="noopener noreferrer">${telFormatado}</a>` : telFormatado}</dd>
         <dt>Registrada em</dt>
         <dd>${escapeHtml(formatarDataHora(d.criado_em))}</dd>
       </dl>
@@ -113,237 +98,277 @@ function cartaoDoacao(d, indice) {
         <button type="button" class="btn btn-primario btn-pequeno" data-receber="${d.id}">Confirmar Recebimento</button>
         <button type="button" class="btn btn-perigo btn-pequeno" data-cancelar="${d.id}">Cancelar</button>
       </div>
-    </li>`;
+    </li>
+  `;
 }
 
 async function carregarDoacoes() {
-  renderEsqueletos(p.doacoes, 2);
-  try {
-    doacoesCache = (await apiRequest('/minhas-doacoes', { auth: true })) || [];
-    p.doacoes.removeAttribute('aria-busy');
-    p.contadorDoacoes.textContent = doacoesCache.length;
+  if (!el.doacoes) return;
+  renderEsqueletos(el.doacoes, 2);
 
-    if (doacoesCache.length === 0) {
-      renderEstado(p.doacoes, { mensagem: 'Nenhuma doação pendente no momento.' });
+  try {
+    listaDoacoes = (await apiRequest('/minhas-doacoes', { auth: true })) || [];
+    el.doacoes.removeAttribute('aria-busy');
+    if (el.contadorDoacoes) el.contadorDoacoes.textContent = listaDoacoes.length;
+
+    if (listaDoacoes.length === 0) {
+      renderEstado(el.doacoes, { mensagem: 'Nenhuma doação pendente no momento.' });
       return;
     }
-    p.doacoes.innerHTML = `<ul class="lista-doacoes">${doacoesCache.map(cartaoDoacao).join('')}</ul>`;
+
+    el.doacoes.innerHTML = `<ul class="lista-doacoes">${listaDoacoes.map(montarCardDoacao).join('')}</ul>`;
   } catch (erro) {
     if (erro.status === 401) return;
-    p.doacoes.removeAttribute('aria-busy');
-    renderEstado(p.doacoes, { tipo: 'erro', mensagem: erro.message, aoTentarNovamente: carregarDoacoes });
+    el.doacoes.removeAttribute('aria-busy');
+    renderEstado(el.doacoes, { tipo: 'erro', mensagem: erro.message, aoTentarNovamente: carregarDoacoes });
   }
 }
+if (el.doacoes) {
+  el.doacoes.addEventListener('click', (evento) => {
+    const btnReceber = evento.target.closest('[data-receber]');
+    const btnCancelar = evento.target.closest('[data-cancelar]');
 
-function resumoDoacao(d) {
-  return `<strong>${formatarQuantidade(d.quantidade)} ${escapeHtml(d.unidade || '')} de ${escapeHtml(d.insumo_nome)}</strong>Doado por ${escapeHtml(d.doador_nome)}`;
+    if (btnReceber) {
+      doacaoAtual = listaDoacoes.find((d) => String(d.id) === btnReceber.dataset.receber);
+      if (!doacaoAtual) return;
+
+      el.receberResumo.innerHTML = `<strong>${formatarQuantidade(doacaoAtual.quantidade)} ${escapeHtml(doacaoAtual.unidade || '')} de ${escapeHtml(doacaoAtual.insumo_nome)}</strong> — Doador: ${escapeHtml(doacaoAtual.doador_nome)}`;
+      el.receberValidade.value = '';
+      el.receberValidade.min = hojeISO();
+      marcarErroCampo(el.receberValidade, '');
+      definirAlerta(el.receberAlerta, '');
+
+      let boxExtra = document.getElementById('lotes-extras-box');
+      if (!boxExtra) {
+        boxExtra = document.createElement('div');
+        boxExtra.id = 'lotes-extras-box';
+        boxExtra.style.marginTop = '12px';
+        el.receberValidade.parentElement.appendChild(boxExtra);
+      }
+
+      boxExtra.innerHTML = `
+        <div id="lista-lotes-extras" style="display:grid; gap:8px; margin-bottom:8px;"></div>
+        <button type="button" id="btn-add-lote-extra" class="btn btn-fantasma btn-pequeno">+ Dividir em outra validade</button>
+      `;
+
+      document.getElementById('btn-add-lote-extra').onclick = () => {
+        const lista = document.getElementById('lista-lotes-extras');
+        const linha = document.createElement('div');
+        linha.className = 'lote-extra-item';
+        linha.style.cssText = 'display:flex; gap:8px; align-items:center; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;';
+        linha.innerHTML = `
+          <input type="number" step="0.01" min="0.01" class="extra-qtd" placeholder="Qtd (${escapeHtml(doacaoAtual.unidade || '')})" style="width:110px; padding:6px;" required />
+          <input type="date" class="extra-data" min="${hojeISO()}" style="padding:6px;" required />
+          <button type="button" class="btn btn-perigo btn-pequeno" onclick="this.parentElement.remove()">✕</button>
+        `;
+        lista.appendChild(linha);
+      };
+
+      el.modalReceber.showModal();
+    }
+
+    if (btnCancelar) {
+      doacaoAtual = listaDoacoes.find((d) => String(d.id) === btnCancelar.dataset.cancelar);
+      if (!doacaoAtual) return;
+      el.cancelarResumo.innerHTML = `<strong>${formatarQuantidade(doacaoAtual.quantidade)} ${escapeHtml(doacaoAtual.unidade || '')} de ${escapeHtml(doacaoAtual.insumo_nome)}</strong> — Doador: ${escapeHtml(doacaoAtual.doador_nome)}`;
+      definirAlerta(el.cancelarAlerta, '');
+      el.modalCancelar.showModal();
+    }
+  });
 }
 
-p.doacoes.addEventListener('click', (evento) => {
-  const btnReceber = evento.target.closest('[data-receber]');
-  const btnCancelar = evento.target.closest('[data-cancelar]');
+if (el.formReceber) {
+  el.formReceber.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    definirAlerta(el.receberAlerta, '');
 
-  if (btnReceber) {
-    doacaoSelecionada = doacoesCache.find((d) => String(d.id) === btnReceber.dataset.receber);
-    if (!doacaoSelecionada) return;
-    p.receberResumo.innerHTML = resumoDoacao(doacaoSelecionada);
-    p.receberValidade.value = '';
-    p.receberValidade.min = hojeISO();
-    marcarErroCampo(p.receberValidade, '');
-    definirAlerta(p.receberAlerta, '');
-    p.modalReceber.showModal();
-    p.receberValidade.focus();
-  }
+    const dataPrincipal = el.receberValidade.value;
+    if (!dataPrincipal) {
+      marcarErroCampo(el.receberValidade, 'Informe a data de validade.');
+      return;
+    }
 
-  if (btnCancelar) {
-    doacaoSelecionada = doacoesCache.find((d) => String(d.id) === btnCancelar.dataset.cancelar);
-    if (!doacaoSelecionada) return;
-    p.cancelarResumo.innerHTML = resumoDoacao(doacaoSelecionada);
-    definirAlerta(p.cancelarAlerta, '');
-    p.modalCancelar.showModal();
-  }
-});
+    const extras = Array.from(document.querySelectorAll('.lote-extra-item'));
+    const totalDoado = Number(doacaoAtual.quantidade);
+    let payload = { data_validade: dataPrincipal };
 
-p.receberValidade.addEventListener('input', () => marcarErroCampo(p.receberValidade, ''));
+    if (extras.length > 0) {
+      let somaExtras = 0;
+      const lotesDivididos = [];
 
-p.formReceber.addEventListener('submit', async (evento) => {
-  evento.preventDefault();
-  definirAlerta(p.receberAlerta, '');
+      for (const item of extras) {
+        const q = Number(item.querySelector('.extra-qtd').value);
+        const d = item.querySelector('.extra-data').value;
+        if (!d || q <= 0) {
+          definirAlerta(el.receberAlerta, 'Preencha quantidade e data válidas em todos os lotes.', 'erro');
+          return;
+        }
+        somaExtras += q;
+        lotesDivididos.push({ quantidade: q, data_validade: d });
+      }
 
-  const data = p.receberValidade.value;
-  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data)) {
-    marcarErroCampo(p.receberValidade, 'Informe a data de validade do alimento.');
-    p.receberValidade.focus();
-    return;
-  }
-  if (data < hojeISO()) {
-    marcarErroCampo(p.receberValidade, 'Esta data já passou. Alimentos vencidos não devem entrar no estoque.');
-    p.receberValidade.focus();
-    return;
-  }
+      const qtdRestante = Number((totalDoado - somaExtras).toFixed(2));
+      if (qtdRestante <= 0) {
+        definirAlerta(el.receberAlerta, `A soma dos lotes extras (${somaExtras}) deve ser menor que o total (${totalDoado}).`, 'erro');
+        return;
+      }
 
-  definirCarregando(p.btnReceber, true);
-  try {
-    const resposta = await apiRequest(`/doacoes/${doacaoSelecionada.id}/receber`, {
-      method: 'PATCH',
-      body: { data_validade: data },
-      auth: true,
-    });
-    p.modalReceber.close();
-    mostrarToast((resposta && resposta.mensagem) || 'Recebimento confirmado e estoque atualizado.', 'sucesso');
-    carregarDoacoes();
-    carregarEstoque();
-  } catch (erro) {
-    if (erro.status !== 401) definirAlerta(p.receberAlerta, erro.message, 'erro');
-  } finally {
-    definirCarregando(p.btnReceber, false);
-  }
-});
+      payload = {
+        lotes: [{ quantidade: qtdRestante, data_validade: dataPrincipal }, ...lotesDivididos],
+      };
+    }
 
-p.btnCancelar.addEventListener('click', async () => {
-  if (!doacaoSelecionada) return;
-  definirAlerta(p.cancelarAlerta, '');
-  definirCarregando(p.btnCancelar, true);
-  try {
-    const resposta = await apiRequest(`/doacoes/${doacaoSelecionada.id}/cancelar`, { method: 'PATCH', auth: true });
-    p.modalCancelar.close();
-    mostrarToast((resposta && resposta.mensagem) || 'Doação cancelada.', 'sucesso');
-    carregarDoacoes();
-  } catch (erro) {
-    if (erro.status !== 401) definirAlerta(p.cancelarAlerta, erro.message, 'erro');
-  } finally {
-    definirCarregando(p.btnCancelar, false);
-  }
-});
+    definirCarregando(el.btnReceber, true);
+    try {
+      const resp = await apiRequest(`/doacoes/${doacaoAtual.id}/receber`, {
+        method: 'PATCH',
+        body: payload,
+        auth: true,
+      });
+      el.modalReceber.close();
+      mostrarToast(resp?.mensagem || 'Estoque atualizado com sucesso!', 'sucesso');
+      carregarDoacoes();
+      carregarEstoque();
+    } catch (erro) {
+      if (erro.status !== 401) definirAlerta(el.receberAlerta, erro.message, 'erro');
+    } finally {
+      definirCarregando(el.btnReceber, false);
+    }
+  });
+}
 
-/* ---------- Estoque ---------- */
+if (el.btnCancelar) {
+  el.btnCancelar.addEventListener('click', async () => {
+    if (!doacaoAtual) return;
+    definirCarregando(el.btnCancelar, true);
+    try {
+      const resp = await apiRequest(`/doacoes/${doacaoAtual.id}/cancelar`, { method: 'PATCH', auth: true });
+      el.modalCancelar.close();
+      mostrarToast(resp?.mensagem || 'Doação cancelada.', 'sucesso');
+      carregarDoacoes();
+    } catch (erro) {
+      if (erro.status !== 401) definirAlerta(el.cancelarAlerta, erro.message, 'erro');
+    } finally {
+      definirCarregando(el.btnCancelar, false);
+    }
+  });
+}
 
-function situacaoValidade(dias) {
+function badgeValidade(dias) {
   const n = Number(dias);
-  if (n < 0) return { classe: 'selo-vencido', linha: 'linha-urgente', texto: `Vencido há ${Math.abs(n)} ${Math.abs(n) === 1 ? 'dia' : 'dias'}` };
-  if (n === 0) return { classe: 'selo-urgente', linha: 'linha-urgente', texto: 'Vence hoje' };
-  if (n <= 3) return { classe: 'selo-urgente', linha: 'linha-urgente', texto: `${n} ${n === 1 ? 'dia' : 'dias'}` };
-  if (n <= 7) return { classe: 'selo-atencao', linha: 'linha-atencao', texto: `${n} dias` };
-  return { classe: 'selo-ok', linha: '', texto: `${n} dias` };
+  if (n < 0) return '<span class="selo selo-vencido">Vencido</span>';
+  if (n === 0) return '<span class="selo selo-vencido">Vence hoje</span>';
+  if (n <= 5) return `<span class="selo selo-urgente">Vence em ${n} dia(s)</span>`;
+  return `<span class="selo selo-ok">Em ${n} dias</span>`;
 }
 
-function linhaEstoque(lote) {
-  const s = situacaoValidade(lote.dias_para_vencer);
+function montarLinhaEstoque(lote) {
+  const validade = dataPorDiasRestantes(lote.dias_para_vencer);
+  const qtd = `${formatarQuantidade(lote.quantidade)} ${escapeHtml(lote.unidade || '')}`;
+  const urgente = Number(lote.dias_para_vencer) <= 5;
+
   return `
-    <tr class="${s.linha}">
-      <td class="celula-insumo"><span class="insumo-nome">${escapeHtml(lote.insumo_nome)}</span></td>
-      <td data-label="Quantidade" class="num">${formatarQuantidade(lote.quantidade)}</td>
-      <td data-label="Unidade">${escapeHtml(lote.unidade || '—')}</td>
-      <td data-label="Validade">${dataPorDiasRestantes(lote.dias_para_vencer)}</td>
-      <td data-label="Para vencer"><span class="selo ${s.classe}">${s.texto}</span></td>
-      <td class="celula-acao"><button type="button" class="btn btn-secundario btn-pequeno" data-baixa="${lote.lote_id}">Dar Baixa</button></td>
-    </tr>`;
+    <tr class="${urgente ? 'linha-urgente' : ''}">
+      <td><strong>${escapeHtml(lote.insumo_nome)}</strong></td>
+      <td>${qtd}</td>
+      <td>${escapeHtml(validade)}</td>
+      <td>${badgeValidade(lote.dias_para_vencer)}</td>
+      <td class="coluna-acao">
+        <button type="button" class="btn btn-fantasma btn-pequeno" data-baixa="${lote.lote_id}">Dar Baixa</button>
+      </td>
+    </tr>
+  `;
 }
 
 async function carregarEstoque() {
-  renderEsqueletos(p.estoque, 3);
-  try {
-    const lotes = (await apiRequest('/meu-estoque', { auth: true })) || [];
-    estoqueCache = [...lotes].sort((a, b) => Number(a.dias_para_vencer) - Number(b.dias_para_vencer));
-    p.estoque.removeAttribute('aria-busy');
-    p.contadorEstoque.textContent = estoqueCache.length;
+  if (!el.estoque) return;
+  renderEsqueletos(el.estoque, 3);
 
-    if (estoqueCache.length === 0) {
-      renderEstado(p.estoque, { mensagem: 'O estoque está vazio. Os lotes aparecem aqui após confirmar o recebimento de doações.' });
+  try {
+    listaEstoque = (await apiRequest('/meu-estoque', { auth: true })) || [];
+    el.estoque.removeAttribute('aria-busy');
+    if (el.contadorEstoque) el.contadorEstoque.textContent = listaEstoque.length;
+
+    if (listaEstoque.length === 0) {
+      renderEstado(el.estoque, { mensagem: 'Nenhum lote ativo em estoque no momento.' });
       return;
     }
 
-    p.estoque.innerHTML = `
-      <div class="tabela-wrap">
+    el.estoque.innerHTML = `
+      <div class="tabela-container">
         <table class="tabela-estoque">
-          <caption class="sr-only">Lotes em estoque, ordenados pela data de validade</caption>
           <thead>
             <tr>
-              <th scope="col">Insumo</th>
-              <th scope="col">Quantidade</th>
-              <th scope="col">Unidade</th>
-              <th scope="col">Validade</th>
-              <th scope="col">Dias para vencer</th>
-              <th scope="col"><span class="sr-only">Ações</span></th>
+              <th>Insumo</th>
+              <th>Quantidade</th>
+              <th>Validade</th>
+              <th>Situação</th>
+              <th class="coluna-acao">Ação</th>
             </tr>
           </thead>
-          <tbody>${estoqueCache.map(linhaEstoque).join('')}</tbody>
+          <tbody>${listaEstoque.map(montarLinhaEstoque).join('')}</tbody>
         </table>
-      </div>`;
+      </div>
+    `;
   } catch (erro) {
     if (erro.status === 401) return;
-    p.estoque.removeAttribute('aria-busy');
-    renderEstado(p.estoque, { tipo: 'erro', mensagem: erro.message, aoTentarNovamente: carregarEstoque });
+    el.estoque.removeAttribute('aria-busy');
+    renderEstado(el.estoque, { tipo: 'erro', mensagem: erro.message, aoTentarNovamente: carregarEstoque });
   }
 }
 
-p.estoque.addEventListener('click', (evento) => {
-  const botao = evento.target.closest('[data-baixa]');
-  if (!botao) return;
-  loteSelecionado = estoqueCache.find((l) => String(l.lote_id) === botao.dataset.baixa);
-  if (!loteSelecionado) return;
+if (el.estoque) {
+  el.estoque.addEventListener('click', (evento) => {
+    const btnBaixa = evento.target.closest('[data-baixa]');
+    if (!btnBaixa) return;
 
-  const disponivel = Number(loteSelecionado.quantidade);
-  p.baixaResumo.innerHTML = `<strong>${escapeHtml(loteSelecionado.insumo_nome)}</strong>Disponível neste lote: ${formatarQuantidade(disponivel)} ${escapeHtml(loteSelecionado.unidade || '')} · validade ${dataPorDiasRestantes(loteSelecionado.dias_para_vencer)}`;
-  p.baixaUnidade.textContent = loteSelecionado.unidade ? `(em ${loteSelecionado.unidade})` : '';
-  p.baixaQuantidade.value = '';
-  p.baixaQuantidade.max = String(disponivel);
-  marcarErroCampo(p.baixaQuantidade, '');
-  definirAlerta(p.baixaAlerta, '');
-  p.modalBaixa.showModal();
-  p.baixaQuantidade.focus();
-});
+    loteAtual = listaEstoque.find((l) => String(l.lote_id) === btnBaixa.dataset.baixa);
+    if (!loteAtual) return;
 
-p.baixaQuantidade.addEventListener('input', () => marcarErroCampo(p.baixaQuantidade, ''));
-
-p.formBaixa.addEventListener('submit', async (evento) => {
-  evento.preventDefault();
-  definirAlerta(p.baixaAlerta, '');
-
-  const quantidade = Number(p.baixaQuantidade.value);
-  const disponivel = Number(loteSelecionado.quantidade);
-
-  let erro = '';
-  if (!p.baixaQuantidade.value || Number.isNaN(quantidade) || quantidade <= 0) {
-    erro = 'Informe uma quantidade maior que zero.';
-  } else if (quantidade > disponivel) {
-    erro = `A quantidade não pode ser maior que a disponível (${formatarQuantidade(disponivel)}).`;
-  }
-  if (erro) {
-    marcarErroCampo(p.baixaQuantidade, erro);
-    p.baixaQuantidade.focus();
-    return;
-  }
-
-  definirCarregando(p.btnBaixa, true);
-  try {
-    const resposta = await apiRequest('/estoque/baixa', {
-      method: 'POST',
-      body: { lote_id: Number(loteSelecionado.lote_id), quantidade_usada: quantidade },
-      auth: true,
-    });
-    p.modalBaixa.close();
-    mostrarToast((resposta && resposta.mensagem) || 'Baixa registrada com sucesso.', 'sucesso');
-    carregarEstoque();
-  } catch (falha) {
-    if (falha.status !== 401) definirAlerta(p.baixaAlerta, falha.message, 'erro');
-  } finally {
-    definirCarregando(p.btnBaixa, false);
-  }
-});
-
-/* ---------- Modais: fechar ---------- */
-
-[p.modalReceber, p.modalCancelar, p.modalBaixa].forEach((modal) => {
-  modal.addEventListener('click', (evento) => {
-    if (evento.target === modal || evento.target.closest('[data-fechar]')) modal.close();
+    el.baixaResumo.innerHTML = `<strong>${escapeHtml(loteAtual.insumo_nome)}</strong> — Saldo disponível: ${formatarQuantidade(loteAtual.quantidade)} ${escapeHtml(loteAtual.unidade || '')}`;
+    el.baixaQuantidade.value = '';
+    el.baixaQuantidade.max = loteAtual.quantidade;
+    if (el.baixaUnidade) el.baixaUnidade.textContent = loteAtual.unidade || '';
+    marcarErroCampo(el.baixaQuantidade, '');
+    definirAlerta(el.baixaAlerta, '');
+    el.modalBaixa.showModal();
   });
-});
+}
 
-/* ---------- Início ---------- */
+if (el.formBaixa) {
+  el.formBaixa.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    definirAlerta(el.baixaAlerta, '');
 
-document.getElementById('btn-atualizar-doacoes').addEventListener('click', carregarDoacoes);
-document.getElementById('btn-atualizar-estoque').addEventListener('click', carregarEstoque);
+    const qtd = Number(el.baixaQuantidade.value);
+    const saldo = Number(loteAtual.quantidade);
+
+    if (!qtd || qtd <= 0) {
+      marcarErroCampo(el.baixaQuantidade, 'Informe uma quantidade maior que zero.');
+      return;
+    }
+    if (qtd > saldo) {
+      marcarErroCampo(el.baixaQuantidade, `Máximo disponível: ${formatarQuantidade(saldo)}.`);
+      return;
+    }
+
+    definirCarregando(el.btnBaixa, true);
+    try {
+      const resp = await apiRequest('/estoque/baixa', {
+        method: 'POST',
+        body: { lote_id: Number(loteAtual.lote_id), quantidade_usada: qtd },
+        auth: true,
+      });
+      el.modalBaixa.close();
+      mostrarToast(resp?.mensagem || 'Baixa registrada!', 'sucesso');
+      carregarEstoque();
+    } catch (erro) {
+      if (erro.status !== 401) definirAlerta(el.baixaAlerta, erro.message, 'erro');
+    } finally {
+      definirCarregando(el.btnBaixa, false);
+    }
+  });
+}
 
 carregarDoacoes();
 carregarEstoque();
