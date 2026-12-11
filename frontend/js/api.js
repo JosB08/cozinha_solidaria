@@ -3,7 +3,7 @@
    Carregado antes de vitrine.js, login.js e painel.js.
    ========================================================= */
 
-const API_URL = 'https://onrender.com';
+const API_URL = 'https://cozinha-solidaria.onrender.com/api';
 
 const CHAVE_TOKEN = 'cozinha_token';
 const CHAVE_COZINHA = 'cozinha_dados';
